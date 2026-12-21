@@ -70,6 +70,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: maven
 
       - name: Correr tests
         run: mvn -B test
