@@ -7,7 +7,7 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      enviroments:
+      environment:                       # ← CORREGIDO
         description: "Ambiente"
         type: choice
         options: [dev, staging, prod]
@@ -16,22 +16,44 @@ on:
         description: "Modo debug"
         type: boolean
         default: false
+      version:                           # ← NUEVO
+        description: "Versión a desplegar"
+        type: string
+        required: false
   schedule:
-    - cron: "0 13 * * *"
+    - cron: "0 13 * * *"   # 13:00 UTC = 8:00 am Colombia
 
 jobs:
   info:
     runs-on: ubuntu-latest
     steps:
-      - name: ¿Que disparo?
+      - name: ¿Qué me disparó?
         run: |
           echo "Evento: ${{ github.event_name }}"
           echo "Rama: ${{ github.ref_name }}"
           echo "Actor: ${{ github.actor }}"
           echo "Commit: ${{ github.sha }}"
-      - name: solo si fue manual
+
+      - name: Ramas del PR                 # ← NUEVO
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "Origen: ${{ github.head_ref }}"
+          echo "Destino: ${{ github.base_ref }}"
+
+      - name: Solo si fue manual
         if: github.event_name == 'workflow_dispatch'
-        run: echo "Env=${{ inputs.environment }} Debug=${{ inputs.debug }}"
+        run: |
+          echo "Ambiente: ${{ inputs.environment }}"
+          echo "Debug: ${{ inputs.debug }}"
+          echo "Versión: ${{ inputs.version }}"
+
+      - name: Info de debug               # ← NUEVO
+        if: inputs.debug
+        run: |
+          echo "Sistema:"
+          uname -a
+          echo "Variables de entorno:"
+          env | sort
 
       - name: Resumen
         run: echo "### Run disparado por ${{ github.event_name }} ✅" >> $GITHUB_STEP_SUMMARY
@@ -40,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name != 'schedule'
     steps:
-      - name: Descargar el codigo
+      - name: Descargar el código
         uses: actions/checkout@v4
 
       - name: Instalar Java 21
