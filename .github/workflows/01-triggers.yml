@@ -35,3 +35,19 @@ jobs:
 
       - name: Resumen
         run: echo "### Run disparado por ${{ github.event_name }} ✅" >> $GITHUB_STEP_SUMMARY
+
+  test:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'schedule'
+    steps:
+      - name: Descargar el codigo
+        uses: action/checkout@v4
+
+      - name: Instalar Java 21
+        uses: action/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Correr tests
+        run: mvn -B test
