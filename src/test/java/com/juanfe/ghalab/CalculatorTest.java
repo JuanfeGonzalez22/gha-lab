@@ -21,4 +21,10 @@ class CalculatorTest {
     void dividirPorCeroLanzaExcepcion() {
         assertThrows(IllegalArgumentException.class, () -> calculator.divide(5, 0));
     }
+
+    @Test
+    void multiplicarDosNumeros() {
+        assertEquals(12, calculator.multiplicar(3, 4));
+    }
+
 }
