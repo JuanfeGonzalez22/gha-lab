@@ -59,7 +59,7 @@ jobs:
       - name: Step 1 - Crear variable normal
         run: |
           COLOR="azul"
-          echo "En el step 1, COLOR vale: $COLOR
+          echo "En el step 1, COLOR vale: $COLOR"
 
       - name: Step 2 - Intentar leerla
-        run: echo "En el step 2, COLOR vale:$COLOR
+        run: echo "En el step 2, COLOR vale:$COLOR"
