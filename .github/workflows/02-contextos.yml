@@ -66,8 +66,10 @@ jobs:
         env:
           NO_EXISTE: ${{ secrets.NO_EXISTE }}
         run: |
-          echo "Ambiente por defecto: ${{ vars.AMBIENTE_DEFAULT }}"
-          echo "¿Existe?: $NO_EXISTE"
+          if { -z "$NOEXISTE" }; then
+            echo "::error::Falta el secreto NO_EXISTE. Crealo en settings"
+            exit 1
+          fi
 
   version:
     runs-on: ubuntu-latest
