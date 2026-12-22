@@ -13,3 +13,9 @@ jobs:
     steps:
       - name: Ver el contexto github
         run: echo '${{ toJSON(github) }}'
+
+      - name: Ver el contexto runner
+        run: echo '${{ toJSON(runner) }}'
+
+      - name: Ver el contexto job
+        run: echo '${{ toJSON(job) }}'
