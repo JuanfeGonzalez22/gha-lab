@@ -81,6 +81,10 @@ jobs:
           echo "Versión detectada: $VERSION"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
+      - name: Corre si solo si termina en cero
+        if: endsWith(steps.pom.outputs.version, '.0')
+        run: echo "La version del pom es:${{ steps.pom.outputs.version }} termina en 0"
+
       - name: Resumen del build
         run: |
           echo "## 📦 Build de $APP_NAME" >> $GITHUB_STEP_SUMMARY
