@@ -56,10 +56,18 @@ jobs:
   experimento:
     runs-on: ubuntu-latest
     steps:
-      - name: Step 1 - Crear variable normal
+      - name: Step 1 - Crear los datos
+        id: paso1
         run: |
-          COLOR="azul"
-          echo "En el step 1, COLOR vale: $COLOR"
+          echo "color=azul" >> $GITHUB_OUTPUT
+          echo "FRUTA=mango" >> $GITHUB_ENV
 
-      - name: Step 2 - Intentar leerla
-        run: echo "En el step 2, COLOR vale:$COLOR"
+      - name: Step 2 - Leerlos
+        run: |
+          echo "Color (OUTPUT): ${{ steps.paso1.outputs.color }}"
+          echo "Fruta (ENV); $FRUTA"
+
+      - name: Step 3 - Leerlos otra vez
+        run: |
+          echo "Color (OUTPUT): ${{ steps.paso1.outpputs.color }}
+          echo "Fruta (ENV): $FRUTA"
