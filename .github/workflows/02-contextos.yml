@@ -94,7 +94,10 @@ jobs:
       - name: Env en el mismo step
         run: |
           echo "MI_VAR=hola" >> $GITHUB_ENV
-          echo "$MI_VAR"
+          echo "En el mismo step: $MI_VAR"
+
+      - name: Env en el step siguiente
+        run: echo "En el siguiente step:$MI_VAR"
 
       - name: Corre si solo si termina en cero
         if: endsWith(steps.pom.outputs.version, '.0')
