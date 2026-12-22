@@ -46,12 +46,12 @@ jobs:
         id: datos
         run: |
           echo "numero=$((RANDOM % 100))" >> $GITHUB_OUTPUT
-          echo "FECHA_BUILD=$(date +'%Y-%m-%d %H:%M')" >> $GITHUB_ENV
+          echo "doble=$((numero * 2)) >> $GITHUB_OUTPUT
 
       - name: Usar los datos
         run: |
           echo "Número (output): ${{ steps.datos.outputs.numero }}"
-          echo "Fecha (env): $FECHA_BUILD"
+          echo "Doble (output): ${{ steps.datos.outputs.doble }}"
 
       - name: Variables y secretos del repo
         env:
