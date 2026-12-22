@@ -7,18 +7,18 @@ on:
     paths:
       - ".github/workflows/02-contextos.yml"
 
-env:                                  # NIVEL WORKFLOW
+env:
   APP_NAME: gha-lab
   SALUDO: "Hola desde el workflow"
 
 jobs:
   explorar:
     runs-on: ubuntu-latest
-    env:                              # NIVEL JOB
+    env:
       SALUDO: "Hola desde el job"
     steps:
       - name: Variables por nivel
-        env:                          # NIVEL STEP
+        env:
           SALUDO: "Hola desde el step"
         run: |
           echo "App: $APP_NAME"
@@ -42,7 +42,7 @@ jobs:
           echo "Texto armado: ${{ format('{0} corre en {1}', env.APP_NAME, runner.os) }}"
           echo "Hash del pom: ${{ hashFiles('pom.xml') }}"
 
-      - name: Generar Datos
+      - name: Generar datos
         id: datos
         run: |
           echo "numero=$((RANDOM % 100))" >> $GITHUB_OUTPUT
@@ -53,40 +53,24 @@ jobs:
           echo "Número (output): ${{ steps.datos.outputs.numero }}"
           echo "Fecha (env): $FECHA_BUILD"
 
-  experimento:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Step 1 - Crear los datos
-        id: paso1
-        run: |
-          echo "color=azul" >> $GITHUB_OUTPUT
-          echo "FRUTA=mango" >> $GITHUB_ENV
-
-      - name: Step 2 - Leerlos
-        run: |
-          echo "Color (OUTPUT): ${{ steps.paso1.outputs.color }}"
-          echo "Fruta (ENV); $FRUTA"
-
-      - name: Step 3 - Leerlos otra vez
-        run: |
-          echo "Color (OUTPUT): ${{ steps.paso1.outputs.color }}"
-          echo "Fruta (ENV): $FRUTA"
-
   version:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar el codigo
-        run: actions/setup-java@v4
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 21
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
 
-      - name: Leer version del pom
+      - name: Leer versión del pom
         id: pom
         run: |
           VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
-          echo "Version detectada: $VERSION"
+          echo "Versión detectada: $VERSION"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Resumen del build
