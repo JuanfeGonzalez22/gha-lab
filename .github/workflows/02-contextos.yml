@@ -53,6 +53,14 @@ jobs:
           echo "Número (output): ${{ steps.datos.outputs.numero }}"
           echo "Fecha (env): $FECHA_BUILD"
 
+      - name: Variables y secretos del repo
+        env:
+          MI_SECRETO: ${{ secrets.MI_SECRETO }}
+        run: |
+          echo "Ambiente por defecto: ${{ vars.AMBIENTE_DEFAULT }}"
+          echo "El secreto es: $MI_SECRETO"
+          echo "Largo del secreto: ${#MI_SECRETO} caracteres"
+
   version:
     runs-on: ubuntu-latest
     steps:
