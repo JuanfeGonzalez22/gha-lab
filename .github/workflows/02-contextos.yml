@@ -45,8 +45,9 @@ jobs:
       - name: Generar datos
         id: datos
         run: |
-          echo "numero=$((RANDOM % 100))" >> $GITHUB_OUTPUT
-          echo "doble=$((numero * 2))" >> $GITHUB_OUTPUT
+          NUM=$((RANDOM % 100))
+          echo "numero=$NUM" >> $GITHUB_OUTPUT
+          echo "doble=$((NUM * 2))" >> $GITHUB_OUTPUT
 
       - name: Usar los datos
         run: |
