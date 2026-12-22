@@ -25,7 +25,7 @@ jobs:
           echo "Saludo: $SALUDO"
 
       - name: Otro step sin env propio
-        run: echo "$SALUDO"
+        run: echo "Saludo:$SALUDO"
 
       - name: Variables que GitHub ya trae
         run: |
