@@ -41,3 +41,14 @@ jobs:
           echo "¿Rama empieza por feature?: ${{ startsWith(github.ref_name, 'feature/') }}"
           echo "Texto armado: ${{ format('{0} corre en {1}', env.APP_NAME, runner.os) }}"
           echo "Hash del pom: ${{ hashFiles('pom.xml') }}"
+
+      - name: Generar Datos
+        id: datos
+        run: |
+          echo "numero=$((RANDOM % 100))" >> $GITHUB_OUTPUT
+          echo "FECHA_BUILD=$(date +'%Y-%m-%d %H:%M')" >> $GITHUB_ENV
+
+      - name: Usar los datos
+        run: |
+          echo "Número (output): ${{ steps.datos.outputs.numero }}"
+          echo "Fecha (env): $FECHA_BUILD"
