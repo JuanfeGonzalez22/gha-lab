@@ -69,5 +69,5 @@ jobs:
 
       - name: Step 3 - Leerlos otra vez
         run: |
-          echo "Color (OUTPUT): ${{ steps.paso1.outpputs.color }}
+          echo "Color (OUTPUT): ${{ steps.paso1.outputs.color }}"
           echo "Fruta (ENV): $FRUTA"
