@@ -71,3 +71,31 @@ jobs:
         run: |
           echo "Color (OUTPUT): ${{ steps.paso1.outputs.color }}"
           echo "Fruta (ENV): $FRUTA"
+
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el codigo
+        run: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Leer version del pom
+        id: pom
+        run: |
+          VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+          echo "Version detectada: $VERSION"
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Resumen del build
+        run: |
+          echo "## 📦 Build de $APP_NAME" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Dato | Valor |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Versión | ${{ steps.pom.outputs.version }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Rama | ${{ github.ref_name }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Commit | \`${GITHUB_SHA::7}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Disparado por | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
