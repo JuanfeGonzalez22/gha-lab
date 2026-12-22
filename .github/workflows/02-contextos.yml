@@ -33,3 +33,11 @@ jobs:
           echo "Commit: $GITHUB_SHA"
           echo "Sistema: $RUNNER_OS"
           echo "Carpeta de trabajo: $GITHUB_WORKSPACE"
+
+      - name: Expresiones
+        run: |
+          echo "¿Es main?: ${{ github.ref_name == 'main' }}"
+          echo "¿Actor contiene Juanfe?: ${{ contains(github.actor, 'Juanfe') }}"
+          echo "¿Rama empieza por feature?: ${{ startsWith(github.ref_name, 'feature/') }}"
+          echo "Texto armado: ${{ format('{0} corre en {1}', env.APP_NAME, runner.os) }}"
+          echo "Hash del pom: ${{ hashFiles('pom.xml') }}"
