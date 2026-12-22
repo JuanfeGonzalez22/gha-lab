@@ -16,4 +16,6 @@ public class Calculator {
     public int multiplicar(int a, int b) {
         return a * b;
     }
+
+    // prueba reto A
 }
