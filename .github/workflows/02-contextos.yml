@@ -62,12 +62,12 @@ jobs:
           echo "El secreto es: $MI_SECRETO"
           echo "Largo del secreto: ${#MI_SECRETO} caracteres"
 
-      - name: Secreto no existente
+      - name: Validar que el secreto exista
         env:
           NO_EXISTE: ${{ secrets.NO_EXISTE }}
         run: |
-          if { -z "$NOEXISTE" }; then
-            echo "::error::Falta el secreto NO_EXISTE. Crealo en settings"
+          if [ -z "$NO_EXISTE" ]; then
+            echo "::error::Falta el secreto NO_EXISTE. Créalo en Settings → Secrets"
             exit 1
           fi
 
