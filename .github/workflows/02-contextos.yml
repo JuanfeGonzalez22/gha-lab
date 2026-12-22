@@ -7,15 +7,29 @@ on:
     paths:
       - ".github/workflows/02-contextos.yml"
 
+env:                                  # NIVEL WORKFLOW
+  APP_NAME: gha-lab
+  SALUDO: "Hola desde el workflow"
+
 jobs:
   explorar:
     runs-on: ubuntu-latest
+    env:                              # NIVEL JOB
+      SALUDO: "Hola desde el job"
     steps:
-      - name: Ver el contexto github
-        run: echo '${{ toJSON(github) }}'
+      - name: Variables por nivel
+        env:                          # NIVEL STEP
+          SALUDO: "Hola desde el step"
+        run: |
+          echo "App: $APP_NAME"
+          echo "Saludo: $SALUDO"
 
-      - name: Ver el contexto runner
-        run: echo '${{ toJSON(runner) }}'
+      - name: Otro step sin env propio
+        run: echo "$SALUDO"
 
-      - name: Ver el contexto job
-        run: echo '${{ toJSON(job) }}'
+      - name: Variables que GitHub ya trae
+        run: |
+          echo "Repo: $GITHUB_REPOSITORY"
+          echo "Commit: $GITHUB_SHA"
+          echo "Sistema: $RUNNER_OS"
+          echo "Carpeta de trabajo: $GITHUB_WORKSPACE"
