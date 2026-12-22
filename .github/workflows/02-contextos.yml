@@ -61,6 +61,13 @@ jobs:
           echo "El secreto es: $MI_SECRETO"
           echo "Largo del secreto: ${#MI_SECRETO} caracteres"
 
+      - name: Secreto no existente
+        env:
+          NO_EXISTE: ${{ secrets.NO_EXISTE }}
+        run: |
+          echo "Ambiente por defecto: ${{ vars.AMBIENTE_DEFAULT }}"
+          echo "¿Existe?: $NO_EXISTE"
+
   version:
     runs-on: ubuntu-latest
     steps:
