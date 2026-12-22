@@ -88,6 +88,11 @@ jobs:
           echo "Versión detectada: $VERSION"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
+      - name: Env en el mismo step
+        run: |
+          echo "MI_VAR=hola" >> $GITHUB_ENV
+          echo "$MI_VAR"
+
       - name: Corre si solo si termina en cero
         if: endsWith(steps.pom.outputs.version, '.0')
         run: echo "La version del pom es:${{ steps.pom.outputs.version }} termina en 0"
