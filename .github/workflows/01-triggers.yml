@@ -6,7 +6,7 @@ on:
     tags: ["v*"]
     paths-ignore:
       - "**.md"
-      - ".github/workflows/02-contexto.yml"
+      - ".github/workflows/02-contextos.yml"
   pull_request:
     branches: [main]
   workflow_dispatch:
