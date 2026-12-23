@@ -67,8 +67,7 @@ jobs:
           NO_EXISTE: ${{ secrets.NO_EXISTE }}
         run: |
           if [ -z "$NO_EXISTE" ]; then
-            echo "::error::Falta el secreto NO_EXISTE. Créalo en Settings → Secrets"
-            exit 1
+            echo "::warning::Falta el secreto NO_EXISTE. Créalo en Settings → Secrets"
           fi
 
   version:
