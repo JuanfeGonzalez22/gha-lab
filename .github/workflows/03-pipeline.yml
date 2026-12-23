@@ -118,7 +118,7 @@ jobs:
     outputs:
       version: ${{ steps.pom.outputs.version }}
     steps:
-      - uses: actions/ckeckout@v4
+      - uses: actions/checkout@v4
 
       - name: Leer version del pom
         id: pom
