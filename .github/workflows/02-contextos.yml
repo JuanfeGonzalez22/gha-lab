@@ -86,7 +86,9 @@ jobs:
       - name: Leer versión del pom
         id: pom
         run: |
-          mvn -B help:evaluate -Dexpression=project.version
+          VERSION=$(mvn -B help:evaluate -Dexpression=project.version -q -DforceStdout)
+          echo "Versión detectada: $VERSION"
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Env en el mismo step
         run: |
