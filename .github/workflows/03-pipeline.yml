@@ -22,7 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Revisar estilo del código
-        continue-on-error: true
         env:
           FALLAR: ${{ inputs.fallar }}
         run: |
