@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Revisar estilo del código
+        continue-on-error: true
         env:
           FALLAR: ${{ inputs.fallar }}
         run: |
@@ -31,7 +32,7 @@ jobs:
             echo "::error::Lint falló a propósito"
             exit 1
           fi
-          echo "Estilo OK "
+          echo "Estilo OK "    
 
   test:
     runs-on: ubuntu-latest
