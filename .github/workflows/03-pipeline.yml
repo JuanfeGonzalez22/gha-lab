@@ -124,6 +124,8 @@ jobs:
 
   version:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pom.outputs.version }}
     steps:
       - uses: actions/checkout@v5
 
