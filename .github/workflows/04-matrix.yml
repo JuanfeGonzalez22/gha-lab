@@ -15,7 +15,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
-        java: ["21", "25"]
+        java: ["17", "21", "25"]
     steps:
       - uses: actions/checkout@v5
 
