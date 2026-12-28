@@ -21,10 +21,14 @@ jobs:
         exclude:
           - os: windows-latest
             java: "17"
+          - os: windows-latest
+            java: "21"
         include:
           - os: ubuntu-latest
             java: "25"
             principal: true
+          - os: ubuntu-latest
+            java: "17"
     steps:
       - uses: actions/checkout@v5
 
