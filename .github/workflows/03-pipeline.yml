@@ -135,5 +135,5 @@ jobs:
           VERSION=$(grep -m1 '<version>' pom.xml | sed 's/.*<version>\(.*\)<\/version>.*/\1/')
           echo "Versión: $VERSION"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "version: ${{ needs.version.result }}
+          echo "version: ${{ needs.version.result }}"
         
