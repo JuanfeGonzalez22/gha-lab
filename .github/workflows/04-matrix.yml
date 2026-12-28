@@ -9,9 +9,10 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         java: ["21", "25"]
     steps:
       - uses: actions/checkout@v5
@@ -24,6 +25,6 @@ jobs:
 
       - name: Correr tests
         run: |
-          echo "Probando con Java ${{ matrix.java }}"
+          echo "Probando con Java ${{ matrix.java }} en ${{ matrix.os }}"
           java -version
           mvn -B test
