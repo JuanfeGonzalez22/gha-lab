@@ -111,11 +111,11 @@ jobs:
           echo "deploy: ${{ needs.deploy.result }}"
 
       - name: Avisar si algo fallo
-        if: contains(needs.*.result, 'failure')
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: echo "::errror::El pipeline fallo. Revise los logs en rojo"
 
       - name: Avisar si todo salio bien
-        if: "!contains(needs.*.result, 'failure')"
+        if: "!contains(needs.*.result, 'failure') !contains(needs.*.result, 'cancelled')"
         run: echo "::notice::Pipeline completo y desplegado"
 
   version:
