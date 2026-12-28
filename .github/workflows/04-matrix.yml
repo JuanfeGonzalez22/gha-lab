@@ -9,7 +9,9 @@ on:
 
 jobs:
   test:
+    name: Java ${{ matrix.java }} en ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
