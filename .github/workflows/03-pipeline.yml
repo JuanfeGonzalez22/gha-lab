@@ -115,11 +115,11 @@ jobs:
         run: echo "::error::El pipeline fallo. Revise los logs en rojo"
 
       - name: Avisar si salio bien pero sin desplegar
-        if: contains(needs.*.result, 'skipped')
-        run: echo "::notice::Pipeline listo para el despliegue
+        if: "!contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.deploy.result == 'skipped'"
+        run: echo "::notice::Pipeline listo para el despliegue"
 
       - name: Avisar si todo salio bien
-        if: "!contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')"
+        if: "!contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') needs.deploy.result == 'skipped'"
         run: echo "::notice::Pipeline completo y desplegado"
 
   version:
@@ -127,7 +127,7 @@ jobs:
     outputs:
       version: ${{ steps.pom.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Leer version del pom
         id: pom
