@@ -115,7 +115,7 @@ jobs:
         run: echo "::error::El pipeline fallo. Revise los logs en rojo"
 
       - name: Avisar si todo salio bien
-        if: "!contains(needs.*.result, 'failure') || !contains(needs.*.result, 'cancelled')"
+        if: "!contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')"
         run: echo "::notice::Pipeline completo y desplegado"
 
   version:
