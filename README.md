@@ -8,7 +8,7 @@ Proyecto base: Java 21 + Maven + JUnit 5.
 - [x] Nivel 0 – Setup del proyecto
 - [x] Nivel 1 – Anatomía y triggers
 - [x] Nivel 2 – Contextos, expresiones y variables
-- [ ] Nivel 3 – Múltiples jobs, dependencias y condiciones
+- [x] Nivel 3 – Múltiples jobs, dependencias y condiciones (falta el reto D)
 - [ ] Nivel 4 – Matrix
 - [ ] Nivel 5 – Cache y artifacts
 - [ ] Nivel 6 – Seguridad del workflow
@@ -46,7 +46,7 @@ jobs:              # QUÉ corre
   mi-job:
     runs-on: ubuntu-latest   # en qué máquina
     steps:                   # pasos, en orden
-      - uses: actions/checkout@v4   # una action ya hecha
+      - uses: actions/checkout@v5   # una action ya hecha
       - run: mvn test               # un comando mío
 ```
 
@@ -230,6 +230,121 @@ fi
 
 ---
 
+## Nivel 3 – Múltiples jobs, dependencias y condiciones
+
+**Lo que hice:** `03-pipeline.yml`, un pipeline como los de empresa: lint + test + version → build → deploy → notificar. Tiene un input `fallar` para romper cualquier job a propósito desde el botón, y un input `desplegar` para que el deploy solo pase cuando alguien lo autoriza.
+
+```
+lint ────┐
+test ────┼──▶ build ──▶ deploy ──▶ notificar (siempre)
+version ─┘
+```
+
+### `needs`: que un job espere a otros
+
+- `needs: [lint, test]` = este job **espera** a que lint y test terminen **bien**.
+- Sin `needs`, todos los jobs arrancan al mismo tiempo (en paralelo).
+- Si un job falla, los que dependen de él salen **skipped** (⊘), y se propaga en cadena: si lint falla, se salta build, y como build no corrió, también se salta deploy.
+- Los jobs que no dependen del que falló siguen corriendo normal (si lint falla, test y version corren igual).
+- El pipeline dura lo que dura el camino más lento, no la suma → paralelizar todo lo posible.
+- El **orden de los jobs en el archivo no importa**: lo decide `needs`.
+
+Es como una cocina: no se sirve el plato (deploy) sin cocinarlo (build), ni se cocina sin tener los ingredientes listos (lint y test).
+
+### `if` en un job completo
+
+- Un job entero puede tener `if`, igual que un step.
+- `if: github.ref_name == 'main'` → solo despliega desde main.
+- ⚠️ Si el job tiene `needs`, GitHub le agrega solo un `success() &&` escondido. O sea: "corre si todo lo anterior salió bien **y** se cumple mi condición".
+
+### Deploy con permiso (puerta manual)
+
+```yaml
+deploy:
+  needs: build
+  if: github.ref_name == 'main' && inputs.desplegar
+```
+
+- Los inputs se declaran **una sola vez** en `on.workflow_dispatch.inputs`, y **cualquier job** los lee con `inputs.nombre`. Como los parámetros de un método.
+- En un **push** no hay formulario → `inputs.desplegar` llega vacío → vacío cuenta como falso → **el deploy no corre solo**.
+- Así se protege producción: el CI (tests, build) corre en cada push, pero el deploy necesita que **una persona** lo autorice.
+
+| Caso | ¿Corre deploy? |
+|---|---|
+| Push normal a main | ⊘ no |
+| Botón sin chulito | ⊘ no |
+| Botón con chulito | ✅ sí |
+
+### Funciones de estado y resultados
+
+| Función | Corre cuando... |
+|---|---|
+| `success()` | todo lo anterior salió bien (es la que se pone por defecto) |
+| `failure()` | algo anterior falló |
+| `always()` | siempre, pase lo que pase |
+| `cancelled()` | se canceló el run |
+
+- `needs.<job>.result` → el resultado de UN job: `success`, `failure`, `cancelled` o `skipped`.
+- `needs.*.result` → la lista con los resultados de TODOS (el `*` = todos).
+- `contains(needs.*.result, 'failure')` → ¿alguno falló?
+- Un `if` que empieza con `!` va **entre comillas** en YAML.
+
+### `&&` vs `||` (el portero de la discoteca)
+
+- **`&&` (Y):** se tienen que cumplir **todas**. Para entrar necesitas cédula **y** ser mayor de edad: si falta una, no entras.
+- **`||` (O):** basta con **una**.
+- Para decir **"algo salió mal"** basta una cosa mala → `||`
+- Para decir **"todo salió bien"** tienen que estar bien todas → `&&`
+- Lo contrario de `A || B` es `!A && !B` (ley de De Morgan): lo contrario de "llueve **o** hace frío" es "no llueve **y** no hace frío".
+
+### `notificar` = un semáforo
+
+Al final, `notificar` mira cómo les fue a todos y prende **una sola luz**. Lleva `if: always()` para correr aunque algo falle (justo cuando más se necesita avisar).
+
+| Luz | Significa | Condición |
+|---|---|---|
+| 🔴 | algo salió mal | `contains(needs.*.result, 'failure') \|\| contains(needs.*.result, 'cancelled')` |
+| 🟡 | todo bien, pero no se desplegó | no failure `&&` no cancelled `&&` `needs.deploy.result == 'skipped'` |
+| 🟢 | todo bien y desplegado | no failure `&&` no cancelled `&&` `needs.deploy.result == 'success'` |
+
+- `needs.*.result` sirve para preguntar "¿**alguno** falló?". `needs.deploy.result` sirve para preguntar "¿**se desplegó**?". Si uso el `*` para todo, los avisos se confunden, porque cuando algo falla, varios jobs quedan `skipped`, no solo deploy.
+- Con `fallar = lint`, deploy también queda `skipped`, pero la luz amarilla **no** se prende: su primer requisito ("no hubo fallos") ya no se cumple, y con `&&` basta con que falle uno.
+- Los mensajes del pipeline tienen que decir **exactamente** lo que pasó. Un "✅ desplegado" falso es peor que no avisar.
+- `skipped` no es un error, pero tampoco es "hecho".
+- Probar **todos los casos**, no solo el feliz.
+
+### `continue-on-error`
+
+- En un **step**: el step falla (se ve el error), pero el **job queda en verde** y los jobs que dependen de él corren. Sirve para chequeos no críticos que quiero ver pero que no deben frenar el pipeline.
+- En un **job**: en mi prueba, el job quedó rojo y los dependientes se saltaron igual. Se usa más con matrix (nivel 4).
+
+### `timeout-minutes`
+
+- Si un job se pasa del tiempo, GitHub lo **mata**. Queda como **`cancelled`** (ícono de círculo con `!`), **no** como `failure`, y el mensaje es "The operation was canceled".
+- Por eso los avisos tienen que revisar `failure` **y** `cancelled`. Si solo reviso `failure`, un job colgado se escapa y el pipeline dice "todo bien".
+- Buena práctica: siempre poner un timeout razonable (ej. 5 min), para que un job colgado no gaste minutos por horas.
+
+### Pasar datos entre jobs (3 pasos)
+
+Recordatorio de OUTPUT vs ENV: si el dato lo necesita **otro job**, solo sirve OUTPUT. `$GITHUB_ENV` muere con el job, porque cada job es **otra máquina**. OUTPUT sí pasa porque lo guarda **GitHub**.
+
+1. **Step:** `echo "version=1.1.0" >> $GITHUB_OUTPUT` (con `id: pom`)
+2. **Job:** `outputs: version: ${{ steps.pom.outputs.version }}` → la "portería" del edificio
+3. **Otro job:** `needs: [version]` + `${{ needs.version.outputs.version }}`
+
+Es como mandar un paquete: lo empaco (step), lo dejo en la portería (outputs del job) y el otro edificio lo recoge ahí (needs). Si olvido el paso 2 o el `needs`, sale **vacío sin error**.
+
+### Lo que aprendí además
+
+- **GitHub corre lo que está en GitHub, no lo que tengo en IntelliJ.** Si un cambio "no hace nada": `git status` → commit → push.
+- **"Re-run jobs" usa el YAML de ESE run** (versión vieja). Para probar cambios: un push nuevo o el botón **Run workflow**.
+- Para saber con qué versión corrió un run: comparar el commit de arriba del run con `git log --oneline -1`.
+- Las actions tienen versiones (`@v4`, `@v5`) como las librerías. Si salen warnings de *deprecated* (Node.js 20), actualizar a la versión nueva.
+- En IntelliJ, `Cmd + Shift + R` reemplaza texto en todos los archivos.
+- El cache de Maven depende del hash del `pom.xml`: si cambio el pom (ej. la versión), el cache viejo no sirve y se vuelve a descargar todo → más chance de 429.
+
+---
+
 ## 🚨 Errores que me pasaron (y cómo reconocerlos)
 
 | Error | Causa | Lección |
@@ -244,6 +359,13 @@ fi
 | `syntax error near unexpected token (` | comilla sin cerrar **en la línea anterior** | bash marca el error en la línea siguiente |
 | `hashFiles` vacío | el job no hizo `checkout` | sin checkout no hay archivos en la máquina |
 | `doble` = 0 | usé `$numero` sin haberla creado en bash | `$GITHUB_OUTPUT` no crea variables de bash |
+| `mvn help:evaluate` falla sin explicación (5 min) | `-q` escondía el error; Maven no pudo bajar el plugin (red) | quitar `-q` para depurar; re-run o leer la versión con `grep` |
+| Warnings "Node.js 20 is deprecated" | actions viejas (`@v4`) | actualizar a `@v5` |
+| El 03 no corría con push | faltaba el punto en `.github` (otra vez) | copiar rutas con el truco de IntelliJ, no escribirlas a mano |
+| Un cambio "no hacía nada" | no había hecho push, o usé Re-run (YAML viejo) | `git status` → commit → push → run nuevo |
+| `notificar` decía "todo bien" con un job colgado | el timeout da `cancelled`, no `failure` | revisar los dos en las condiciones |
+| Corrían dos avisos a la vez | usé `\|\|` donde iba `&&`, o puse la misma condición en dos avisos | los avisos tienen que excluirse entre sí |
+| `::errror::` no creaba anotación | tres r | otra vez la regla de oro |
 
 **Regla de oro:** en GitHub Actions, casi todos los errores de tipeo **no dan error**: simplemente no corre o sale vacío. Cuando algo "no hace nada", revisar que nombres y rutas estén escritos **exactamente** igual.
 
@@ -265,6 +387,8 @@ git branch -a
 git branch -d rama                   # borrar rama local (ya fusionada)
 git push origin --delete rama        # borrar rama en GitHub
 git tag v0.1.0 && git push origin v0.1.0
+git diff                             # ver qué líneas cambié (rojo = antes, verde = ahora; salir con q)
+git log --oneline -1                 # ver el último commit
 
 # Maven
 mvn test
@@ -279,3 +403,5 @@ gh run rerun --failed
 ```
 
 **Tipos de commit:** `feat:` funcionalidad · `fix:` corrección · `ci:` workflows · `chore:` configuración · `docs:` documentación · `test:` tests
+
+**`git status` vs `git diff`:** `git status` muestra el **nombre del archivo** que cambió (por eso siempre sale `.github/workflows/03-pipeline.yml`, aunque no haya tocado el `paths`). `git diff` muestra **las líneas exactas** que cambié.
