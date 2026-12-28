@@ -20,13 +20,14 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 1
     steps:
       - name: Revisar estilo del código
         env:
           FALLAR: ${{ inputs.fallar }}
         run: |
           echo "Revisando estilo..."
-          sleep 3
+          sleep 90
           if [ "$FALLAR" = "lint" ]; then
             echo "::error::Lint falló a propósito"
             exit 1
