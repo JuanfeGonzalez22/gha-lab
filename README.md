@@ -8,8 +8,8 @@ Proyecto base: Java 21 + Maven + JUnit 5.
 - [x] Nivel 0 – Setup del proyecto
 - [x] Nivel 1 – Anatomía y triggers
 - [x] Nivel 2 – Contextos, expresiones y variables
-- [x] Nivel 3 – Múltiples jobs, dependencias y condiciones (falta el reto D)
-- [ ] Nivel 4 – Matrix
+- [x] Nivel 3 – Múltiples jobs, dependencias y condiciones
+- [ ] Nivel 4 – Matrix (en curso: faltan retos C y D)
 - [ ] Nivel 5 – Cache y artifacts
 - [ ] Nivel 6 – Seguridad del workflow
 
@@ -342,6 +342,108 @@ Es como mandar un paquete: lo empaco (step), lo dejo en la portería (outputs de
 - Las actions tienen versiones (`@v4`, `@v5`) como las librerías. Si salen warnings de *deprecated* (Node.js 20), actualizar a la versión nueva.
 - En IntelliJ, `Cmd + Shift + R` reemplaza texto en todos los archivos.
 - El cache de Maven depende del hash del `pom.xml`: si cambio el pom (ej. la versión), el cache viejo no sirve y se vuelve a descargar todo → más chance de 429.
+- `$GITHUB_ENV` vive en la máquina del job. Otro job = otra máquina limpia → no la tiene. Por eso entre jobs se usa OUTPUT, que lo guarda GitHub.
+- Los commits se ven en la pestaña **Code**; la pestaña **Actions** solo muestra runs. Un commit que no cumple ningún filtro de `paths` no dispara nada (y está bien).
+- **Reto D:** si quito el `outputs:` del job version, todo sale verde y Maven igual construye `gha-lab-1.1.0.jar` (lee el pom solo), pero mi `$VERSION` llega vacío. Error silencioso: con todo en verde se podría publicar algo sin versión.
+
+---
+
+## Nivel 4 – Matrix (en curso)
+
+**Lo que hice:** `04-matrix.yml`, que corre los tests en varias versiones de Java y varios sistemas operativos al mismo tiempo, con un solo job.
+
+### Qué es una matrix
+
+Le doy listas de valores y GitHub crea **una copia del job por cada combinación**, todas en paralelo. Es como un `for` anidado en Java:
+
+```java
+for (String os : List.of("ubuntu", "windows")) {
+    for (String java : List.of("21", "25")) {
+        correrTests(os, java);   // GitHub crea un job por cada vuelta
+    }
+}
+```
+
+```yaml
+jobs:
+  test:
+    name: Java ${{ matrix.java }} en ${{ matrix.os }}   # nombre claro para cada copia
+    runs-on: ${{ matrix.os }}                            # la máquina también sale de la matrix
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        java: ["21", "25"]
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          java-version: ${{ matrix.java }}
+```
+
+- `strategy.matrix` = las listas. Los nombres (`os`, `java`) los invento yo.
+- `${{ matrix.java }}` = el valor que le tocó a esa copia.
+- 2 sistemas × 2 versiones = **4 jobs**.
+- Las versiones van **entre comillas** (`"21"`), porque YAML a veces convierte `3.10` en el número `3.1`.
+- Sirve para avisarme **antes** de que se rompa para un usuario. Ej: Java 17 falla porque mi `pom` compila para Java 21 (`release version 21 not supported`).
+
+### Sistemas operativos
+
+- **Windows** usa **PowerShell** por defecto, no bash. Comandos de bash como `ls -la` fallan ahí (`ls` existe, pero no entiende el `-la`).
+- Arreglo: `shell: bash` en el step (Windows trae bash con Git). Para todo el job: `defaults.run.shell: bash`.
+- **Mac** tiene pocas máquinas: se queda mucho rato en cola, y a veces GitHub cancela el job sin que arranque. En repos privados cuesta 10 veces más. **Usarlo solo donde haga falta.** En este lab lo quité.
+- En repos públicos todo es gratis; en privados Windows cuesta el doble.
+
+### `fail-fast`
+
+| `fail-fast` | Qué hace | Cuándo usarlo |
+|---|---|---|
+| `true` (por defecto) | al primer fallo, cancela los que siguen corriendo o en cola | ahorrar minutos |
+| `false` | todos terminan; el run igual queda rojo si alguno falló | ver exactamente qué combinaciones fallan |
+
+- Va dentro de `strategy`, al nivel de `matrix`.
+- Un job ⊘ cancelado puede ser por `fail-fast` **o** por falta de máquina → abrir el job y leer por qué.
+
+### `exclude` e `include`
+
+- **`exclude`** quita combinaciones completas (ej. Windows **y** Java 17). Las demás de Windows y de Java 17 siguen.
+- **`include`** hace dos cosas:
+  - si la combinación **ya existe** → le **agrega** variables (ej. `principal: true`)
+  - si **no existe** → **crea un job nuevo**
+- **Calcular cuántos jobs:** multiplicar listas → restar `exclude` → sumar los `include` que NO coinciden con una combinación existente.
+
+### La combinación "principal"
+
+Todas las copias hacen los tests, pero hay cosas que solo deben pasar **una vez**: publicar el jar, subir reportes, construir la imagen Docker, desplegar, notificar. Marco una copia con `include` y uso `if` en esos steps:
+
+```yaml
+        include:
+          - os: ubuntu-latest
+            java: "25"
+            principal: true
+    steps:
+      - run: mvn -B test              # sin if → todas las copias
+      - name: Publicar
+        if: matrix.principal          # solo la principal
+        run: echo "Publicando..."
+```
+
+- La marca sola no hace nada: lo que la activa es el `if: matrix.principal`.
+- Se escoge como principal la combinación **más parecida a producción** (casi siempre Linux + la versión de Java del servidor).
+- Analogía: 5 cocineros prueban la receta en 5 cocinas, pero solo uno sirve el plato.
+
+### `max-parallel`
+
+- `max-parallel: 2` → corren de 2 en 2. Sirve para no saturar un servidor externo (ej. evitar 429 de Maven Central).
+
+### `timeout-minutes` y la cola
+
+- `timeout-minutes` **no cuenta el tiempo en cola**, solo desde que el job arranca en una máquina.
+
+### Retos
+
+- **A:** `os: [ubuntu, windows]`, `java: ["21","25"]`, `exclude` windows+21, `include` ubuntu+17 → 4 − 1 + 1 = **4 jobs** (el include creó uno nuevo porque el 17 no estaba en la lista).
+- **B:** `ls -la` falla en Windows → `shell: bash` lo arregla.
 
 ---
 
@@ -366,6 +468,11 @@ Es como mandar un paquete: lo empaco (step), lo dejo en la portería (outputs de
 | `notificar` decía "todo bien" con un job colgado | el timeout da `cancelled`, no `failure` | revisar los dos en las condiciones |
 | Corrían dos avisos a la vez | usé `\|\|` donde iba `&&`, o puse la misma condición en dos avisos | los avisos tienen que excluirse entre sí |
 | `::errror::` no creaba anotación | tres r | otra vez la regla de oro |
+| `Construyendo version ...` vacío | quité el `outputs:` del job version (la portería) | sin outputs a nivel de job, el dato no sale → vacío sin error |
+| Job de macOS cancelado sin logs | GitHub no consiguió máquina Mac a tiempo | no es mi código → re-run. Un job cancelado pone el run en rojo |
+| El timeout no mataba el job de Mac | estaba en cola, no corriendo | `timeout-minutes` no cuenta la cola |
+| `ls -la` falla en Windows | Windows usa PowerShell | `shell: bash` |
+| `terminal: bash` daba workflow inválido | la palabra clave es `shell` | una palabra clave mal escrita SÍ da error; un valor mal escrito da vacío |
 
 **Regla de oro:** en GitHub Actions, casi todos los errores de tipeo **no dan error**: simplemente no corre o sale vacío. Cuando algo "no hace nada", revisar que nombres y rutas estén escritos **exactamente** igual.
 

@@ -22,8 +22,6 @@ jobs:
             java: "17"
           - os: windows-latest
             java: "21"
-          - os: ubuntu-latest
-            java: "17"
         include:
           - os: ubuntu-latest
             java: "25"
@@ -53,3 +51,9 @@ jobs:
         run: ls -la target/
 
 
+  resumen:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Termino la matriz?
+        run: echo "Matrix terminada"
