@@ -19,5 +19,17 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Cache de Maven
+        id: cache-maven
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-key: |
+            ${{ runner.os }}-maven-
+
+      - name: Hubo cache?
+        run: echo "Cache encontrado exacto:${{ steps.cache-maven.outputs.cache-hit }}"
+
       - name: Construir el jar
         run: mvn -B package
