@@ -58,3 +58,12 @@ jobs:
 
       - name: Ver que tiene el jar por dentro
         run: unzip -l gha-lab-*.jar
+
+      - name: Instalar java 21 para ejecutar el jar
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Ejecutar el jar
+        run: java -jar gha-lab-*.jar
