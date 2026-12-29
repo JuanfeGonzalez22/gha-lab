@@ -12,6 +12,7 @@ jobs:
     name: Java ${{ matrix.java }} en ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    continue-on-error: ${{ matrix.experimental == true }}
     strategy:
       fail-fast: false
       matrix:
@@ -26,6 +27,9 @@ jobs:
           - os: ubuntu-latest
             java: "25"
             principal: true
+          - os: ubuntu-latest
+            java: "17"
+            experimental: true
 
     steps:
       - uses: actions/checkout@v5
