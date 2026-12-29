@@ -22,6 +22,8 @@ jobs:
             java: "17"
           - os: windows-latest
             java: "21"
+          - os: ubuntu-latest
+            java: "17"
         include:
           - os: ubuntu-latest
             java: "25"
