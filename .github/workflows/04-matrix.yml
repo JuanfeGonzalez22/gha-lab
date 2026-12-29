@@ -14,7 +14,6 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      max-parallel: 2
       matrix:
         os: [ubuntu-latest, windows-latest]
         java: ["17", "21", "25"]
@@ -27,8 +26,7 @@ jobs:
           - os: ubuntu-latest
             java: "25"
             principal: true
-          - os: ubuntu-latest
-            java: "17"
+
     steps:
       - uses: actions/checkout@v5
 
@@ -47,3 +45,8 @@ jobs:
       - name: Solo en la combinacion principal
         if: matrix.principal
         run: echo "esta es la combinacion principal"
+
+      - name: Comando en donde funciona?
+        run: ls -la target/
+
+
