@@ -54,6 +54,9 @@ jobs:
   resumen:
     needs: test
     runs-on: ubuntu-latest
+    if: always()
     steps:
       - name: Termino la matriz?
-        run: echo "Matrix terminada"
+        run: |
+          echo "Matrix terminada"
+          echo "Resultado Matrix: ${{ needs.test.result }}"
