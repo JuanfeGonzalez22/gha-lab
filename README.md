@@ -584,6 +584,14 @@ mi-proyecto/
 
 **Regla de versiones:** el Java que ejecuta tiene que ser **igual o más nuevo** que el Java para el que se compiló. Un jar de Java 21 en Java 17 da `UnsupportedClassVersionError` ("compiled by a more recent version", class file 65 vs 61). En el nivel 4 Java 17 falló al **compilar**; aquí falla al **ejecutar**. Por eso hoy se despliega con Docker: la imagen trae el jar **y** el Java exacto que necesita.
 
+### Retos
+
+- **A: artifact con la versión en el nombre.** El step `pom` lee la versión; el upload usa `name: gha-lab-${{ steps.pom.outputs.version }}`; el job `build` la saca con `outputs:`; y `revisar-jar` descarga con `name: gha-lab-${{ needs.build.outputs.version }}`.
+  - Hay **dos `name`** en un step con `uses`: el de arriba es el **título del step** (solo una etiqueta); el de adentro del `with:` es el **nombre real del artifact**.
+  - **La nevera y el buzón:** `$GITHUB_OUTPUT` = nota en la nevera (solo la ven los steps del mismo job, con `steps.<id>.outputs.x`). `outputs:` del job = copiarla al buzón de afuera. `needs.<job>.outputs.x` = el otro job lee ese buzón (`needs` le da permiso).
+  - ¿Mismo job? → `steps.`. ¿Otro job? → `needs.`.
+  - `restore-keys` va en plural. Con `restore-key` la action lo ignora y sale un warning "Unexpected input".
+
 ---
 
 ## 🚨 Errores que me pasaron (y cómo reconocerlos)
