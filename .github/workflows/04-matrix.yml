@@ -47,6 +47,7 @@ jobs:
         run: echo "esta es la combinacion principal"
 
       - name: Comando en donde funciona?
+        shell: bash
         run: ls -la target/
 
 
