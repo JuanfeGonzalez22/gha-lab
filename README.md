@@ -9,7 +9,7 @@ Proyecto base: Java 21 + Maven + JUnit 5.
 - [x] Nivel 1 – Anatomía y triggers
 - [x] Nivel 2 – Contextos, expresiones y variables
 - [x] Nivel 3 – Múltiples jobs, dependencias y condiciones
-- [ ] Nivel 4 – Matrix (en curso: falta el reto D)
+- [x] Nivel 4 – Matrix
 - [ ] Nivel 5 – Cache y artifacts
 - [ ] Nivel 6 – Seguridad del workflow
 
@@ -348,7 +348,7 @@ Es como mandar un paquete: lo empaco (step), lo dejo en la portería (outputs de
 
 ---
 
-## Nivel 4 – Matrix (en curso)
+## Nivel 4 – Matrix
 
 **Lo que hice:** `04-matrix.yml`, que corre los tests en varias versiones de Java y varios sistemas operativos al mismo tiempo, con un solo job.
 
@@ -445,6 +445,16 @@ Todas las copias hacen los tests, pero hay cosas que solo deben pasar **una vez*
 - **A:** `os: [ubuntu, windows]`, `java: ["21","25"]`, `exclude` windows+21, `include` ubuntu+17 → 4 − 1 + 1 = **4 jobs** (el include creó uno nuevo porque el 17 no estaba en la lista).
 - **B:** `ls -la` falla en Windows → `shell: bash` lo arregla.
 - **C:** un job `resumen` con `needs: test` espera a que terminen **todas** las copias de la matrix. Si una sola falla, `resumen` se salta, y `needs.test.result` dice **`failure`**: para los demás jobs, **toda la matrix cuenta como un solo job**. Con `if: always()` corre igual (como `notificar`). Todo job necesita `runs-on`, o el workflow queda inválido.
+- **D: combinación experimental.** Marco Java 17 con `include` (`experimental: true`) y en el job pongo `continue-on-error: ${{ matrix.experimental == true }}`. Java 17 sigue fallando (el error se ve), pero el run queda verde y `needs.test.result` pasa de `failure` a **`success`**. Es la "pregunta de bonus": se prueba, pero no bloquea al equipo. Sirve para probar versiones nuevas o viejas sin frenar el merge ni el deploy.
+  - La marca va en `include` (solo a Java 17). La regla va en el job (todas las copias la evalúan con su propio valor).
+  - `== true` para que siempre dé un booleano: en las demás copias `matrix.experimental` llega vacío.
+  - `if: always()` = "corro aunque otros fallen". `continue-on-error` = "si yo fallo, no cuenta". No son lo mismo.
+
+### Repaso rápido (preguntas de control)
+
+- Cada copia sabe su valor por el **contexto `matrix`** (`${{ matrix.java }}`, `${{ matrix.os }}`). GitHub arma todas las combinaciones y le entrega una a cada copia; el orden de la lista solo cambia cómo aparecen.
+- `fail-fast` **cancela** (no skipea) las copias que siguen corriendo. *Skipped* es para los jobs que dependen de otro que falló.
+- *Shell* es la palabra general para terminal: bash (Linux) y PowerShell (Windows) son las dos shells.
 
 ---
 
