@@ -11,6 +11,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      version: ${{ steps.pom.outputs.version }}
     steps:
       - uses: actions/checkout@v5
 
@@ -25,7 +27,7 @@ jobs:
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-key: |
+          restore-keys: |
             ${{ runner.os }}-maven-
 
       - name: Hubo cache?
@@ -34,10 +36,18 @@ jobs:
       - name: Construir el jar
         run: mvn -B package
 
-      - name: Subir el jar
+      - name: Leer version del pom
+        id: pom
+        run: |
+          VERSION=$(grep -m1 '<version>' pom.xml | sed 's/.*<version>\(.*\)<\/version>.*/\1/')
+          echo "Versión: $VERSION"
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          
+
+      - name: Subir el jar de la version
         uses: actions/upload-artifact@v4
         with:
-          name: gha-lab-jar
+          name: gha-lab-${{ steps.pom.outputs.version }}
           path: target/*.jar
           retention-days: 5
 
@@ -51,7 +61,7 @@ jobs:
       - name: Descargar el jar
         uses: actions/download-artifact@v4
         with:
-          name: gha-lab-jar
+          name: gha-lab-${{ needs.build.outputs.version }}
 
       - name: ¿Tengo el jar? (despues de la descarga)
         run: ls -la
