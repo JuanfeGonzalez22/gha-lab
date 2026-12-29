@@ -554,6 +554,36 @@ mi-proyecto/
 - Mi `gha-lab` tiene un workflow por nivel porque es un laboratorio. Un proyecto real tiene 3 o 4 con roles claros.
 - **Idea para el portafolio:** armar `ci.yml` + `release.yml` (con Docker) + `deploy.yml` en un proyecto de Spring Boot.
 
+### Pasar el jar a otro job
+
+```yaml
+  revisar-jar:
+    runs-on: ubuntu-latest
+    needs: build                       # espera a que build suba el jar
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gha-lab-jar            # el MISMO nombre con el que se subió
+      - run: unzip -l gha-lab-*.jar    # un jar por dentro es un zip
+```
+
+- Texto entre jobs → outputs. **Archivo** entre jobs → artifacts (`upload` → `download` + `needs`).
+- El job que descarga no necesita `checkout`: arranca vacío y solo recibe el jar.
+- Dentro del jar solo van los `.class` (código compilado) y el `META-INF/MANIFEST.MF`. No va el `.java` ni los tests.
+- Un artifact con nombre equivocado **sí da error** (a diferencia de un input o variable mal escrita, que da vacío).
+
+### Jar ejecutable (`java -jar`)
+
+1. Una clase `Main` con `public static void main(String[] args)`: el punto de entrada.
+2. En el `pom.xml`, configurar `maven-jar-plugin` con `<mainClass>com.juanfe.ghalab.Main</mainClass>`. Eso escribe en el `MANIFEST.MF` qué clase arrancar (la "portada del libro").
+3. Probar en local: `mvn package` y `java -jar target/gha-lab-*.jar` → `Corriendo en: Mac OS X`.
+4. En el pipeline, el job que descarga el jar instala Java (`setup-java`) y corre `java -jar` → `Corriendo en: Linux`.
+
+- Para **ejecutar** no hace falta el código ni Maven: solo el jar y Java. Igual que un servidor de producción.
+- Errores típicos: `no main manifest attribute` (falta o está mal el `<mainClass>`), `ClassNotFoundException` (el nombre no coincide).
+
+**Regla de versiones:** el Java que ejecuta tiene que ser **igual o más nuevo** que el Java para el que se compiló. Un jar de Java 21 en Java 17 da `UnsupportedClassVersionError` ("compiled by a more recent version", class file 65 vs 61). En el nivel 4 Java 17 falló al **compilar**; aquí falla al **ejecutar**. Por eso hoy se despliega con Docker: la imagen trae el jar **y** el Java exacto que necesita.
+
 ---
 
 ## 🚨 Errores que me pasaron (y cómo reconocerlos)
