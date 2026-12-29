@@ -9,7 +9,7 @@ Proyecto base: Java 21 + Maven + JUnit 5.
 - [x] Nivel 1 – Anatomía y triggers
 - [x] Nivel 2 – Contextos, expresiones y variables
 - [x] Nivel 3 – Múltiples jobs, dependencias y condiciones
-- [ ] Nivel 4 – Matrix (en curso: faltan retos C y D)
+- [ ] Nivel 4 – Matrix (en curso: falta el reto D)
 - [ ] Nivel 5 – Cache y artifacts
 - [ ] Nivel 6 – Seguridad del workflow
 
@@ -444,6 +444,7 @@ Todas las copias hacen los tests, pero hay cosas que solo deben pasar **una vez*
 
 - **A:** `os: [ubuntu, windows]`, `java: ["21","25"]`, `exclude` windows+21, `include` ubuntu+17 → 4 − 1 + 1 = **4 jobs** (el include creó uno nuevo porque el 17 no estaba en la lista).
 - **B:** `ls -la` falla en Windows → `shell: bash` lo arregla.
+- **C:** un job `resumen` con `needs: test` espera a que terminen **todas** las copias de la matrix. Si una sola falla, `resumen` se salta, y `needs.test.result` dice **`failure`**: para los demás jobs, **toda la matrix cuenta como un solo job**. Con `if: always()` corre igual (como `notificar`). Todo job necesita `runs-on`, o el workflow queda inválido.
 
 ---
 
