@@ -40,3 +40,21 @@ jobs:
           name: gha-lab-jar
           path: target/*.jar
           retention-days: 5
+
+  revisar-jar:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: ¿Tengo el jar? (antes de descargar)
+        run: ls -la
+
+      - name: Descargar el jar
+        uses: actions/download-artifact@v4
+        with:
+          name: gha-lab-jar
+
+      - name: ¿Tengo el jar? (despues de la descarga)
+        run: ls -la
+
+      - name: Ver que tiene el jar por dentro
+        run: unzip -l gha-lab-*.jar

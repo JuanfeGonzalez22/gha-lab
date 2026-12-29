@@ -10,7 +10,7 @@ Proyecto base: Java 21 + Maven + JUnit 5.
 - [x] Nivel 2 – Contextos, expresiones y variables
 - [x] Nivel 3 – Múltiples jobs, dependencias y condiciones
 - [x] Nivel 4 – Matrix
-- [ ] Nivel 5 – Cache y artifacts
+- [ ] Nivel 5 – Cache y artifacts (en curso)
 - [ ] Nivel 6 – Seguridad del workflow
 
 ---
@@ -455,6 +455,104 @@ Todas las copias hacen los tests, pero hay cosas que solo deben pasar **una vez*
 - Cada copia sabe su valor por el **contexto `matrix`** (`${{ matrix.java }}`, `${{ matrix.os }}`). GitHub arma todas las combinaciones y le entrega una a cada copia; el orden de la lista solo cambia cómo aparecen.
 - `fail-fast` **cancela** (no skipea) las copias que siguen corriendo. *Skipped* es para los jobs que dependen de otro que falló.
 - *Shell* es la palabra general para terminal: bash (Linux) y PowerShell (Windows) son las dos shells.
+
+---
+
+## Nivel 5 – Cache y artifacts (en curso)
+
+**Lo que hice:** `05-cache-artifacts.yml`: construir el jar con y sin cache, subirlo como artifact, descargarlo desde la página del run y pasarlo a otro job.
+
+### Cache vs artifact (la cocina)
+
+| | **Cache** 🥫 | **Artifact** 🍽️ |
+|---|---|---|
+| Es como | la **despensa**: ingredientes que reuso | el **plato terminado** que entrego |
+| Qué guarda | lo que **descargo** y se repite (dependencias de Maven) | lo que **fabrica** mi pipeline (el `.jar`, reportes) |
+| Para qué | **ir más rápido** | **entregar** el resultado o **pasarlo** a otro job |
+| Dura | entre **runs distintos** | en el **mismo run** + descargable unos días |
+| ¿Lo descargo yo? | no, es interno | sí, con un botón |
+
+Regla: ¿lo **bajo** de internet y se repite? → cache. ¿Lo **fabricó** mi pipeline y alguien lo necesita? → artifact.
+
+### Cache a mano
+
+```yaml
+      - name: Cache de Maven
+        id: cache-maven
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+```
+
+- `path` = qué carpeta guardar (Maven guarda todo en `~/.m2/repository`).
+- `key` = la **etiqueta del frasco**. Con `runner.os` (un cache de Linux no sirve en Windows) + la huella del `pom.xml` (si cambio el pom, cambia la etiqueta).
+- `restore-keys` = **plan B**: si no hay etiqueta exacta, usa una que empiece igual. Así no baja todo de cero.
+- `steps.cache-maven.outputs.cache-hit` = `true` si encontró la etiqueta exacta.
+- El cache se **guarda al final** del job, en el step automático "Post Cache de Maven".
+- Run 1: baja todo y guarda. Run 2: restaura y casi no descarga → más rápido y menos 429.
+- Los caches se ven en **Actions → Caches** (menú izquierdo, *Management*).
+- **¿Atajo o a mano?** En proyectos Java normales, `cache: maven` en `setup-java` (es lo más común y por dentro hace lo mismo). A mano cuando la herramienta no tiene atajo (Terraform, Docker...), para guardar otras carpetas o con etiquetas personalizadas (monorepos).
+
+### Artifacts
+
+```yaml
+      - name: Subir el jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: gha-lab-jar
+          path: target/*.jar
+          retention-days: 5
+```
+
+- Cuando un job termina, **la máquina se borra** con todo lo que había. Si no subo el jar, se pierde.
+- `retention-days` = cuántos días lo guarda GitHub (por defecto 90, y ocupan espacio).
+- Aparece abajo en la página del run, en **Artifacts**, y se descarga como `.zip`.
+
+### ¿Para qué sirve el `.jar`?
+
+- Es mi app **empacada y compilada** (un `.zip` con los `.class`). Código = receta, `mvn package` = cocinar, `.jar` = plato empacado.
+- En un proyecto Spring Boot, el jar es la app completa: `java -jar app.jar` y arranca, sin código fuente ni Maven.
+- Flujo real: tests → build → **un solo jar** → artifact → el deploy lo descarga y lo lleva a un servidor o lo mete en una imagen Docker → **el mismo jar** va a pruebas y a producción. Nadie compila en su máquina para producción.
+- Descargarlo desde el run sirve para QA, revisar un build o entregárselo a alguien.
+- El de este lab no corre solo porque `Calculator` no tiene `main`: es como una librería.
+
+### En la vida real: varios workflows y registros
+
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| `ci.yml` | cada PR | lint, tests, build. No publica nada |
+| `release.yml` | tag `v1.2.0` | build **una vez** → imagen Docker → la **publica** con su versión |
+| `deploy.yml` | manual o al terminar el release | toma la versión publicada y la despliega a staging o producción |
+
+- Los **artifacts de Actions** viven en UN run y se borran en unos días: sirven para pasar archivos entre jobs del mismo run y para revisar. **No** son el lugar de las versiones oficiales.
+- Las versiones se **publican en un registro**: imágenes Docker (GHCR, Docker Hub, AWS ECR) → lo más común hoy; jar como librería (GitHub Packages, Nexus); GitHub Releases; o S3.
+- Artifact = la **mesa de la cocina** (se limpia al final del turno). Registro = la **bodega con inventario** (permanente, con etiqueta de versión).
+- **Build once, deploy many:** se construye una sola vez y la **misma** versión pasa por staging y producción. Lo que probé es exactamente lo que llega a producción.
+- Pasar artifacts entre workflows se puede (`workflow_run` + `download-artifact` con el id del run), pero es para casos puntuales.
+
+### Estructura de un proyecto real
+
+```
+mi-proyecto/
+├── .github/
+│   ├── workflows/
+│   │   ├── ci.yml        ← cada PR: lint, tests, build (artifacts: reportes para revisar)
+│   │   ├── release.yml   ← tag v*: build → imagen Docker → publica en el registro
+│   │   ├── deploy.yml    ← manual: escoge versión y ambiente, baja del registro y despliega
+│   │   └── nightly.yml   ← schedule: tests pesados, escaneos de seguridad
+│   └── actions/          ← pasos repetidos empaquetados (avanzado)
+├── src/
+├── Dockerfile
+└── pom.xml
+```
+
+- Cada workflow es un **departamento**: CI = control de calidad, release = fábrica, deploy = despacho.
+- **No es común pasar artifacts entre workflows.** Cada workflow usa artifacts para **sus propios jobs** (reportes, pasar el jar al siguiente job). Entre workflows todo pasa por **la bodega** (el registro), con etiqueta de versión.
+- Mi `gha-lab` tiene un workflow por nivel porque es un laboratorio. Un proyecto real tiene 3 o 4 con roles claros.
+- **Idea para el portafolio:** armar `ci.yml` + `release.yml` (con Docker) + `deploy.yml` en un proyecto de Spring Boot.
 
 ---
 
