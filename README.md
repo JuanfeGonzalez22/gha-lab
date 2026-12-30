@@ -591,6 +591,29 @@ mi-proyecto/
   - **La nevera y el buzón:** `$GITHUB_OUTPUT` = nota en la nevera (solo la ven los steps del mismo job, con `steps.<id>.outputs.x`). `outputs:` del job = copiarla al buzón de afuera. `needs.<job>.outputs.x` = el otro job lee ese buzón (`needs` le da permiso).
   - ¿Mismo job? → `steps.`. ¿Otro job? → `needs.`.
   - `restore-keys` va en plural. Con `restore-key` la action lo ignora y sale un warning "Unexpected input".
+- **B: reportes de tests aunque fallen.** Maven deja los resultados en `target/surefire-reports/` (un `.txt` y un `.xml` por clase de test).
+
+  ```yaml
+      - name: Subir reportes de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-tests
+          path: target/surefire-reports/
+  ```
+
+  - Sin `if: always()`, cuando el test falla el step del reporte sale gris y no se sube nada, justo cuando más se necesita.
+  - Con el test roto: el reporte se sube, pero el jar **no** y `revisar-jar` se salta. Es lo correcto: nadie debe poder desplegar código que no pasó los tests.
+  - `continue-on-error` no servía: el que falla es "Construir el jar", no el reporte. Y ponérselo a "Construir el jar" dejaría pasar un jar con tests rotos.
+  - El reporte dice qué test falló y qué esperaba (`expected: <999> but was: <5>`) sin buscar en los logs.
+  - **`if: always()` sirve en los dos niveles:** en un **step** = corre aunque fallen los steps anteriores del job (reportes, logs, limpiar). En un **job** = corre aunque fallen los jobs de su `needs` (notificar, resumen).
+
+  | Condición | Corre cuando... | Ejemplo |
+  |---|---|---|
+  | (nada) = `success()` | todo lo anterior salió bien | subir el jar |
+  | `always()` | siempre (incluso si cancelan) | reportes, limpiar, notificar |
+  | `failure()` | solo si algo anterior falló | logs extra para depurar, avisar que se rompió |
+  | `${{ !cancelled() }}` | siempre, menos si alguien canceló | notificar sin molestar cuando cancelo a propósito |
 
 ---
 
