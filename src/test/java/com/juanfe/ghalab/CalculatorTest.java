@@ -9,7 +9,7 @@ class CalculatorTest {
 
     @Test
     void sumaDosNumeros() {
-        assertEquals(5, calculator.sum(2, 3));
+        assertEquals(999, calculator.sum(2, 3));
     }
 
     @Test
