@@ -10,7 +10,7 @@ Proyecto base: Java 21 + Maven + JUnit 5.
 - [x] Nivel 2 – Contextos, expresiones y variables
 - [x] Nivel 3 – Múltiples jobs, dependencias y condiciones
 - [x] Nivel 4 – Matrix
-- [ ] Nivel 5 – Cache y artifacts (en curso)
+- [x] Nivel 5 – Cache y artifacts
 - [ ] Nivel 6 – Seguridad del workflow
 
 ---
@@ -458,7 +458,7 @@ Todas las copias hacen los tests, pero hay cosas que solo deben pasar **una vez*
 
 ---
 
-## Nivel 5 – Cache y artifacts (en curso)
+## Nivel 5 – Cache y artifacts
 
 **Lo que hice:** `05-cache-artifacts.yml`: construir el jar con y sin cache, subirlo como artifact, descargarlo desde la página del run y pasarlo a otro job.
 
@@ -620,6 +620,25 @@ mi-proyecto/
   - Al final, "Post Cache" guardó un cache **nuevo** con la etiqueta de 1.2.0. El próximo run ya da `true`.
   - Sin `restore-keys`, cada cambio en el pom haría bajar todo de cero (y más 429).
   - En **Actions → Caches** aparecían **9**: ahí están los de **todo el repo** (los `setup-java-...` del atajo `cache: maven` de otros workflows, uno por cada sistema operativo de la matrix, y los míos `Linux-maven-...`). GitHub borra solo los que no se usan en unos días y tiene un límite por repo.
+  - **`key` vs `restore-keys` (la despensa):** `key` = "dame exactamente este frasco"; `restore-keys` = "si no está, dame el más parecido" (la misma etiqueta cortada, sin la huella). Al final, si no usé el exacto, se guarda uno nuevo con la etiqueta exacta. Los frascos no se modifican: por eso cada cambio necesita etiqueta nueva.
+  - La etiqueta **no es la versión**: es la huella de **todo** el `pom.xml`. Cambia con cualquier cambio (versión, dependencia, plugin, un espacio). La versión la decido yo; la huella la calcula GitHub.
+- **D: artifacts en una matrix.** Sin condición, las dos copias subieron un artifact `gha-lab-1.2.0` cada una: GitHub aceptó **dos con el mismo nombre** y digests distintos (uno compilado con Java 21 y otro con Java 25). Todo verde, pero no se sabe cuál descarga `revisar-jar`. Error silencioso.
+  - **Forma 1:** nombre distinto por copia (`gha-lab-1.2.0-java${{ matrix.java }}`). Sirve para guardar los dos, pero hay que decidir cuál usar.
+  - **Forma 2 (la buena para publicar):** solo la principal sube.
+
+  | Step | `if` | ¿Si fallan los tests? | Copias |
+  |---|---|---|---|
+  | Subir reportes | `always() && matrix.principal` | sí se sube | 1 |
+  | Subir el jar | `matrix.principal` | no se sube (lleva `success() &&` escondido) | 1 |
+
+  - Antes de tocar un workflow, recorrerlo de arriba a abajo y listar qué hace cada step.
+
+### Repaso rápido (preguntas de control)
+
+- El cache se **restaura al principio** y se **guarda al final** (step "Post Cache"), cuando Maven ya bajó todo.
+- El jar se pierde porque cada job corre en una **máquina temporal que se borra** al terminar. El artifact lo saca y lo guarda en GitHub.
+- **Outputs** = pasar **textos pequeños** entre jobs (la versión). **Artifacts** = pasar **archivos** (el jar). En el reto A usé los dos.
+- Solo la principal sube el jar para tener **un solo jar oficial**: si suben todas, quedan jars distintos con el mismo nombre.
 
 ---
 

@@ -1,0 +1,21 @@
+name: 06 - Seguridad
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/06-seguridad.yml"
+
+jobs:
+  crear-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Crear uan issue desde el pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+          --repo "$GITHUB_REPOSITORY" \
+          --title "Issue creado por el pipeline (run $GITHUB_RUN_NUMBER)" \
+          --body "Prueba del nivel 6: permisos del GITHUB_TOKEN"
