@@ -19,3 +19,5 @@ jobs:
           --repo "$GITHUB_REPOSITORY" \
           --title "Issue creado por el pipeline (run $GITHUB_RUN_NUMBER)" \
           --body "Prueba del nivel 6: permisos del GITHUB_TOKEN"
+
+
