@@ -614,6 +614,12 @@ mi-proyecto/
   | `always()` | siempre (incluso si cancelan) | reportes, limpiar, notificar |
   | `failure()` | solo si algo anterior falló | logs extra para depurar, avisar que se rompió |
   | `${{ !cancelled() }}` | siempre, menos si alguien canceló | notificar sin molestar cuando cancelo a propósito |
+- **C: cambiar el pom (versión 1.1.0 → 1.2.0).**
+  - `cache-hit` = **`false`**: cambió el pom → cambió `hashFiles` → cambió la etiqueta exacta y no existía.
+  - **Sí usó `restore-keys`**: encontró una etiqueta que empezaba con `Linux-maven-` (la de 1.1.0) y restauró ese cache viejo. Maven bajó muy poco, porque las librerías eran las mismas.
+  - Al final, "Post Cache" guardó un cache **nuevo** con la etiqueta de 1.2.0. El próximo run ya da `true`.
+  - Sin `restore-keys`, cada cambio en el pom haría bajar todo de cero (y más 429).
+  - En **Actions → Caches** aparecían **9**: ahí están los de **todo el repo** (los `setup-java-...` del atajo `cache: maven` de otros workflows, uno por cada sistema operativo de la matrix, y los míos `Linux-maven-...`). GitHub borra solo los que no se usan en unos días y tiene un límite por repo.
 
 ---
 

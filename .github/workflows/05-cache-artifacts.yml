@@ -11,6 +11,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ["21", "25"]
+        include:
+          - os: ubuntu-latest
+            java: "21"
+            principal: true
     outputs:
       version: ${{ steps.pom.outputs.version }}
     steps:
@@ -19,7 +27,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: ${{ matrix.java }}
 
       - name: Cache de Maven
         id: cache-maven
@@ -37,7 +45,7 @@ jobs:
         run: mvn -B package
 
       - name: Subir reportes de test
-        if: always()
+        if: always() && matrix.principal
         uses: actions/upload-artifact@v4
         with:
           name: reportes-tests
