@@ -36,6 +36,13 @@ jobs:
       - name: Construir el jar
         run: mvn -B package
 
+      - name: Subir reportes de test
+        uses: actions/upload-artifacts@v4
+        with:
+          name: reportes-tests
+          path: target/surefire-reports/
+          retention-days: 5
+
       - name: Leer version del pom
         id: pom
         run: |
